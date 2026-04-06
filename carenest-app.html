@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CareNest — Home Care Clinic</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --bg:#0d1117;--surface:#161b22;--surface2:#1e2631;--border:#2a3441;
+    --accent:#00c896;--accent2:#0099ff;--warn:#ff6b35;--red:#ff4757;--gold:#ffd166;
+    --text:#e8edf2;--muted:#8b99a8;--card-shadow:0 4px 24px rgba(0,0,0,0.4);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+  /* CONFIG SCREEN */
+  #config-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 30% 50%,#00c89615 0%,transparent 60%),radial-gradient(ellipse at 70% 20%,#0099ff12 0%,transparent 50%),var(--bg);}
+  .config-box{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:48px 40px;width:440px;max-width:95vw;box-shadow:var(--card-shadow);}
+  .config-logo{font-family:'DM Serif Display',serif;font-size:32px;color:var(--accent);margin-bottom:4px;}
+  .config-sub{color:var(--muted);font-size:13px;margin-bottom:28px;}
+  .config-step{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;font-size:13px;line-height:1.7;color:var(--muted);}
+  .config-step b{color:var(--text);}
+  .config-step code{background:var(--bg);padding:2px 7px;border-radius:5px;font-family:'JetBrains Mono';font-size:12px;color:var(--accent);}
+
+  /* LOGIN */
+  #login-screen{min-height:100vh;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at 30% 50%,#00c89615 0%,transparent 60%),radial-gradient(ellipse at 70% 20%,#0099ff12 0%,transparent 50%),var(--bg);}
+  .login-box{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:48px 40px;width:380px;max-width:95vw;box-shadow:var(--card-shadow),0 0 60px rgba(0,200,150,0.06);}
+  .login-logo{font-family:'DM Serif Display',serif;font-size:32px;color:var(--accent);margin-bottom:4px;}
+  .login-sub{color:var(--muted);font-size:13px;margin-bottom:36px;}
+
+  .field-label{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+  .field-group{margin-bottom:20px;}
+  input[type=text],input[type=password],input[type=email]{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:12px 14px;border-radius:10px;font-family:inherit;font-size:14px;outline:none;transition:border-color .2s;}
+  input:focus{border-color:var(--accent);}
+  .btn-primary{width:100%;padding:13px;background:var(--accent);color:#0d1117;border:none;border-radius:10px;font-family:inherit;font-weight:600;font-size:15px;cursor:pointer;transition:opacity .2s,transform .1s;}
+  .btn-primary:hover{opacity:.88;transform:translateY(-1px);}
+  .btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+  .login-err{color:var(--red);font-size:13px;margin-top:10px;text-align:center;display:none;}
+
+  /* MAIN APP */
+  #app{display:none;flex-direction:column;min-height:100vh;}
+  .topnav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 28px;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+  .nav-logo{font-family:'DM Serif Display',serif;font-size:22px;color:var(--accent);}
+  .nav-right{display:flex;align-items:center;gap:20px;}
+  .nav-user{font-size:13px;color:var(--muted);}
+  .nav-user b{color:var(--text);}
+  .btn-sm{padding:7px 16px;border-radius:8px;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text);transition:all .2s;}
+  .btn-sm:hover{border-color:var(--accent);color:var(--accent);}
+  .btn-sm.danger:hover{border-color:var(--red);color:var(--red);}
+
+  .app-body{display:flex;flex:1;}
+  .sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);padding:24px 16px;display:flex;flex-direction:column;gap:4px;position:sticky;top:60px;height:calc(100vh - 60px);overflow-y:auto;}
+  .sidebar-section{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:14px 10px 6px;}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;cursor:pointer;font-size:14px;color:var(--muted);transition:all .15s;border:none;background:transparent;width:100%;text-align:left;}
+  .nav-item:hover{background:var(--surface2);color:var(--text);}
+  .nav-item.active{background:rgba(0,200,150,.12);color:var(--accent);font-weight:500;}
+  .nav-icon{font-size:16px;}
+
+  .main-content{flex:1;padding:32px;overflow-y:auto;}
+  .page{display:none;}
+  .page.active{display:block;}
+
+  .page-header{margin-bottom:28px;}
+  .page-title{font-family:'DM Serif Display',serif;font-size:28px;margin-bottom:4px;}
+  .page-desc{color:var(--muted);font-size:14px;}
+
+  .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px;}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;position:relative;overflow:hidden;}
+  .stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+  .stat-card.green::before{background:var(--accent);}
+  .stat-card.blue::before{background:var(--accent2);}
+  .stat-card.orange::before{background:var(--warn);}
+  .stat-card.gold::before{background:var(--gold);}
+  .stat-num{font-family:'DM Serif Display',serif;font-size:32px;line-height:1;margin-bottom:4px;}
+  .stat-label{color:var(--muted);font-size:13px;}
+
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:20px;}
+  .card-header{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+  .card-title{font-weight:600;font-size:15px;}
+  table{width:100%;border-collapse:collapse;}
+  th{padding:12px 16px;text-align:left;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);background:var(--surface2);}
+  td{padding:13px 16px;font-size:14px;border-bottom:1px solid rgba(42,52,65,.5);}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:var(--surface2);}
+
+  .badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.03em;}
+  .badge.active{background:rgba(0,200,150,.15);color:var(--accent);}
+  .badge.inactive{background:rgba(255,75,87,.12);color:var(--red);}
+  .badge.critical{background:rgba(255,107,53,.15);color:var(--warn);}
+  .badge.available{background:rgba(0,153,255,.15);color:var(--accent2);}
+  .badge.assigned{background:rgba(255,209,102,.15);color:var(--gold);}
+  .badge.maintenance{background:rgba(139,153,168,.15);color:var(--muted);}
+
+  .action-btn{padding:5px 12px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid;transition:all .15s;font-family:inherit;}
+  .action-btn.edit{border-color:var(--accent2);color:var(--accent2);background:transparent;}
+  .action-btn.edit:hover{background:rgba(0,153,255,.1);}
+  .action-btn.del{border-color:var(--red);color:var(--red);background:transparent;margin-left:6px;}
+  .action-btn.del:hover{background:rgba(255,75,87,.1);}
+
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+  .modal-overlay.open{display:flex;}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:32px;width:480px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 24px 80px rgba(0,0,0,.6);animation:modalIn .2s ease;}
+  @keyframes modalIn{from{opacity:0;transform:scale(.95) translateY(10px)}to{opacity:1;transform:none}}
+  .modal-title{font-family:'DM Serif Display',serif;font-size:22px;margin-bottom:24px;}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .form-group{margin-bottom:16px;}
+  select{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:12px 14px;border-radius:10px;font-family:inherit;font-size:14px;outline:none;cursor:pointer;}
+  select:focus{border-color:var(--accent);}
+  textarea{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:12px 14px;border-radius:10px;font-family:inherit;font-size:14px;outline:none;resize:vertical;min-height:80px;}
+  .modal-actions{display:flex;gap:12px;justify-content:flex-end;margin-top:24px;}
+  .btn-cancel{padding:11px 22px;background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:10px;font-family:inherit;font-size:14px;cursor:pointer;transition:all .2s;}
+  .btn-cancel:hover{border-color:var(--text);color:var(--text);}
+  .btn-save{padding:11px 22px;background:var(--accent);border:none;color:#0d1117;border-radius:10px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .2s;}
+  .btn-save:hover{opacity:.85;}
+  .btn-save:disabled{opacity:.5;cursor:not-allowed;}
+
+  .search-wrap{position:relative;}
+  .search-wrap input{padding-left:36px;width:220px;}
+  .search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px;pointer-events:none;}
+
+  .dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  .activity-list{padding:0 4px;}
+  .activity-item{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-bottom:1px solid rgba(42,52,65,.5);}
+  .activity-item:last-child{border-bottom:none;}
+  .activity-dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0;}
+  .activity-text{font-size:13px;line-height:1.5;}
+  .activity-time{font-size:11px;color:var(--muted);margin-top:2px;font-family:'JetBrains Mono';}
+
+  .tabs{display:flex;gap:4px;margin-bottom:22px;background:var(--surface);padding:4px;border-radius:12px;border:1px solid var(--border);width:fit-content;}
+  .tab{padding:8px 18px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:500;color:var(--muted);transition:all .2s;border:none;background:transparent;font-family:inherit;}
+  .tab.active{background:var(--surface2);color:var(--text);}
+
+  .toast{position:fixed;bottom:28px;right:28px;background:var(--surface2);border:1px solid var(--accent);color:var(--text);padding:14px 20px;border-radius:12px;font-size:14px;z-index:999;opacity:0;transform:translateY(10px);transition:all .3s;pointer-events:none;}
+  .toast.show{opacity:1;transform:translateY(0);}
+  .toast.err{border-color:var(--red);}
+
+  .loading{text-align:center;padding:32px;color:var(--muted);font-size:14px;}
+  .spinner{display:inline-block;width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;margin-right:8px;vertical-align:middle;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  @media(max-width:900px){
+    .stats-row{grid-template-columns:repeat(2,1fr);}
+    .dash-grid{grid-template-columns:1fr;}
+    .sidebar{width:60px;}
+    .sidebar .nav-item span:last-child{display:none;}
+    .sidebar .sidebar-section{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ── CONFIG SCREEN ─────────────────────────── -->
+<div id="config-screen">
+  <div class="config-box">
+    <div class="config-logo">🏥 CareNest</div>
+    <div class="config-sub">Connect your Supabase backend to get started</div>
+
+    <div class="config-step">
+      <b>Step 1 — Create a free Supabase project</b><br>
+      Go to <b>supabase.com</b> → New Project → choose a name &amp; password → wait ~2 min.
+    </div>
+    <div class="config-step">
+      <b>Step 2 — Run the database schema</b><br>
+      In your project go to <b>SQL Editor</b> → paste the contents of <code>supabase-schema.sql</code> → click Run.
+    </div>
+    <div class="config-step">
+      <b>Step 3 — Create admin user</b><br>
+      Go to <b>Authentication → Users → Invite user</b> → enter your email &amp; a password. That becomes your login.
+    </div>
+    <div class="config-step">
+      <b>Step 4 — Paste your keys below</b><br>
+      Go to <b>Settings → API</b> → copy <b>Project URL</b> and <b>anon public key</b>.
+    </div>
+
+    <div class="field-group" style="margin-top:24px;">
+      <div class="field-label">Supabase Project URL</div>
+      <input type="text" id="cfg-url" placeholder="https://xxxxxxxxxxxx.supabase.co">
+    </div>
+    <div class="field-group">
+      <div class="field-label">Supabase Anon Key</div>
+      <input type="text" id="cfg-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
+    </div>
+    <button class="btn-primary" id="cfg-btn" onclick="saveConfig()">Connect & Continue →</button>
+    <div class="login-err" id="cfg-err">Please enter both the URL and anon key.</div>
+  </div>
+</div>
+
+<!-- ── LOGIN SCREEN ───────────────────────────── -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">🏥 CareNest</div>
+    <div class="login-sub">Home Care Clinic Management System</div>
+    <div class="field-group">
+      <div class="field-label">Email</div>
+      <input type="email" id="un" placeholder="admin@carenest.com">
+    </div>
+    <div class="field-group">
+      <div class="field-label">Password</div>
+      <input type="password" id="pw" placeholder="••••••••">
+    </div>
+    <button class="btn-primary" id="login-btn" onclick="doLogin()">Sign In</button>
+    <div class="login-err" id="login-err"></div>
+  </div>
+</div>
+
+<!-- ── MAIN APP ───────────────────────────────── -->
+<div id="app">
+  <nav class="topnav">
+    <div class="nav-logo">🏥 CareNest</div>
+    <div class="nav-right">
+      <div class="nav-user">Admin: <b id="admin-email"></b></div>
+      <button class="btn-sm danger" onclick="doLogout()">Sign Out</button>
+    </div>
+  </nav>
+  <div class="app-body">
+    <aside class="sidebar">
+      <div class="sidebar-section">Overview</div>
+      <button class="nav-item active" onclick="showPage('dashboard',this)"><span class="nav-icon">📊</span><span>Dashboard</span></button>
+      <div class="sidebar-section">Management</div>
+      <button class="nav-item" onclick="showPage('patients',this)"><span class="nav-icon">🧑‍⚕️</span><span>Patients</span></button>
+      <button class="nav-item" onclick="showPage('staff',this)"><span class="nav-icon">👩‍⚕️</span><span>Staff</span></button>
+      <button class="nav-item" onclick="showPage('equipment',this)"><span class="nav-icon">🩺</span><span>Equipment</span></button>
+      <div class="sidebar-section">Operations</div>
+      <button class="nav-item" onclick="showPage('allocations',this)"><span class="nav-icon">📋</span><span>Allocations</span></button>
+      <button class="nav-item" onclick="showPage('visits',this)"><span class="nav-icon">🗓️</span><span>Visits</span></button>
+      <div class="sidebar-section">Admin</div>
+      <button class="nav-item" onclick="showPage('reports',this)"><span class="nav-icon">📈</span><span>Reports</span></button>
+    </aside>
+    <main class="main-content">
+
+      <!-- DASHBOARD -->
+      <div id="page-dashboard" class="page active">
+        <div class="page-header"><div class="page-title">Dashboard</div><div class="page-desc">Live overview of clinic operations</div></div>
+        <div class="stats-row">
+          <div class="stat-card green"><div class="stat-num" id="stat-patients">—</div><div class="stat-label">Total Patients</div></div>
+          <div class="stat-card blue"><div class="stat-num" id="stat-staff">—</div><div class="stat-label">Active Staff</div></div>
+          <div class="stat-card orange"><div class="stat-num" id="stat-equip">—</div><div class="stat-label">Equipment Units</div></div>
+          <div class="stat-card gold"><div class="stat-num" id="stat-alloc">—</div><div class="stat-label">Active Allocations</div></div>
+        </div>
+        <div class="dash-grid">
+          <div class="card"><div class="card-header"><span class="card-title">Recent Activity</span></div><div id="activity-feed" class="activity-list"></div></div>
+          <div class="card"><div class="card-header"><span class="card-title">Critical Patients</span></div>
+            <table><thead><tr><th>Name</th><th>Condition</th><th>Status</th></tr></thead><tbody id="critical-table"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- PATIENTS -->
+      <div id="page-patients" class="page">
+        <div class="page-header"><div class="page-title">Patient Management</div><div class="page-desc">Register and manage all patients</div></div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">All Patients</span>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <div class="search-wrap"><span class="search-icon">🔍</span><input type="text" id="patient-search" placeholder="Search..." oninput="renderPatients()"></div>
+              <button class="btn-sm" style="border-color:var(--accent);color:var(--accent);" onclick="openPatientModal()">+ Add Patient</button>
+            </div>
+          </div>
+          <div id="patients-loading" class="loading"><span class="spinner"></span>Loading patients…</div>
+          <table id="patients-tbl" style="display:none"><thead><tr><th>Code</th><th>Name</th><th>Age</th><th>Condition</th><th>Assigned Staff</th><th>Status</th><th>Actions</th></tr></thead><tbody id="patients-table"></tbody></table>
+        </div>
+      </div>
+
+      <!-- STAFF -->
+      <div id="page-staff" class="page">
+        <div class="page-header"><div class="page-title">Staff Management</div><div class="page-desc">Nurses, caregivers, and medical staff</div></div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">All Staff</span>
+            <button class="btn-sm" style="border-color:var(--accent);color:var(--accent);" onclick="openStaffModal()">+ Add Staff</button>
+          </div>
+          <div id="staff-loading" class="loading"><span class="spinner"></span>Loading staff…</div>
+          <table id="staff-tbl" style="display:none"><thead><tr><th>Code</th><th>Name</th><th>Role</th><th>Phone</th><th>Patients</th><th>Status</th><th>Actions</th></tr></thead><tbody id="staff-table"></tbody></table>
+        </div>
+      </div>
+
+      <!-- EQUIPMENT -->
+      <div id="page-equipment" class="page">
+        <div class="page-header"><div class="page-title">Equipment Inventory</div><div class="page-desc">Track medical equipment and devices</div></div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">All Equipment</span>
+            <button class="btn-sm" style="border-color:var(--accent);color:var(--accent);" onclick="openEquipModal()">+ Add Equipment</button>
+          </div>
+          <div id="equip-loading" class="loading"><span class="spinner"></span>Loading equipment…</div>
+          <table id="equip-tbl" style="display:none"><thead><tr><th>Code</th><th>Equipment</th><th>Category</th><th>Total</th><th>Available</th><th>Status</th><th>Actions</th></tr></thead><tbody id="equip-table"></tbody></table>
+        </div>
+      </div>
+
+      <!-- ALLOCATIONS -->
+      <div id="page-allocations" class="page">
+        <div class="page-header"><div class="page-title">Allocations</div><div class="page-desc">Assign equipment and staff to patients</div></div>
+        <div class="tabs">
+          <button class="tab active" onclick="switchTab(this,'alloc-equip-tab')">Equipment Allocations</button>
+          <button class="tab" onclick="switchTab(this,'alloc-staff-tab')">Staff Allocations</button>
+        </div>
+        <div id="alloc-equip-tab">
+          <div class="card" style="margin-bottom:20px;">
+            <div class="card-header"><span class="card-title">Assign Equipment to Patient</span></div>
+            <div style="padding:20px;display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:12px;align-items:end;">
+              <div><div class="field-label">Patient</div><select id="alloc-patient-sel"></select></div>
+              <div><div class="field-label">Equipment</div><select id="alloc-equip-sel"></select></div>
+              <div><div class="field-label">Notes</div><input type="text" id="alloc-notes" placeholder="Optional…"></div>
+              <button class="btn-primary" style="width:auto;padding:12px 20px;" onclick="doAllocate()">Allocate</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Active Equipment Allocations</span></div>
+            <table><thead><tr><th>Patient</th><th>Equipment</th><th>Date</th><th>Notes</th><th>Actions</th></tr></thead><tbody id="alloc-table"></tbody></table>
+          </div>
+        </div>
+        <div id="alloc-staff-tab" style="display:none">
+          <div class="card" style="margin-bottom:20px;">
+            <div class="card-header"><span class="card-title">Assign Staff to Patient</span></div>
+            <div style="padding:20px;display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:12px;align-items:end;">
+              <div><div class="field-label">Patient</div><select id="salloc-patient-sel"></select></div>
+              <div><div class="field-label">Staff</div><select id="salloc-staff-sel"></select></div>
+              <div><div class="field-label">Shift</div><select id="salloc-shift"><option>Morning</option><option>Evening</option><option>Night</option></select></div>
+              <button class="btn-primary" style="width:auto;padding:12px 20px;" onclick="doStaffAllocate()">Assign</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Staff Assignments</span></div>
+            <table><thead><tr><th>Patient</th><th>Staff</th><th>Role</th><th>Shift</th><th>Date</th><th>Actions</th></tr></thead><tbody id="salloc-table"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- VISITS -->
+      <div id="page-visits" class="page">
+        <div class="page-header"><div class="page-title">Visit Scheduling</div><div class="page-desc">Schedule and track home visits</div></div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">All Visits</span>
+            <button class="btn-sm" style="border-color:var(--accent);color:var(--accent);" onclick="openModal('visit-modal')">+ Schedule Visit</button>
+          </div>
+          <table><thead><tr><th>Patient</th><th>Staff</th><th>Date</th><th>Time</th><th>Purpose</th><th>Status</th><th>Actions</th></tr></thead><tbody id="visits-table"></tbody></table>
+        </div>
+      </div>
+
+      <!-- REPORTS -->
+      <div id="page-reports" class="page">
+        <div class="page-header"><div class="page-title">Reports</div><div class="page-desc">Analytics and system overview</div></div>
+        <div class="stats-row">
+          <div class="stat-card green"><div class="stat-num" id="rep-active">—</div><div class="stat-label">Active Patients</div></div>
+          <div class="stat-card blue"><div class="stat-num" id="rep-critical">—</div><div class="stat-label">Critical Cases</div></div>
+          <div class="stat-card orange"><div class="stat-num" id="rep-equip-assigned">—</div><div class="stat-label">Equipment Assigned</div></div>
+          <div class="stat-card gold"><div class="stat-num" id="rep-visits">—</div><div class="stat-label">Total Visits</div></div>
+        </div>
+        <div class="dash-grid">
+          <div class="card"><div class="card-header"><span class="card-title">Equipment Utilization</span></div>
+            <table><thead><tr><th>Equipment</th><th>Total</th><th>Assigned</th><th>Available</th></tr></thead><tbody id="equip-report-table"></tbody></table>
+          </div>
+          <div class="card"><div class="card-header"><span class="card-title">Staff Workload</span></div>
+            <table><thead><tr><th>Staff</th><th>Role</th><th>Patients</th><th>Load</th></tr></thead><tbody id="staff-report-table"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="patient-modal">
+  <div class="modal">
+    <div class="modal-title" id="patient-modal-title">Add New Patient</div>
+    <div class="form-row">
+      <div class="form-group"><div class="field-label">First Name</div><input type="text" id="p-fname" placeholder="John"></div>
+      <div class="form-group"><div class="field-label">Last Name</div><input type="text" id="p-lname" placeholder="Doe"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><div class="field-label">Age</div><input type="text" id="p-age" placeholder="65"></div>
+      <div class="form-group"><div class="field-label">Gender</div><select id="p-gender"><option>Male</option><option>Female</option><option>Other</option></select></div>
+    </div>
+    <div class="form-group"><div class="field-label">Medical Condition</div><input type="text" id="p-condition" placeholder="e.g. Diabetes, Hypertension"></div>
+    <div class="form-row">
+      <div class="form-group"><div class="field-label">Phone</div><input type="text" id="p-phone" placeholder="+91 9999 999999"></div>
+      <div class="form-group"><div class="field-label">Status</div><select id="p-status"><option>Active</option><option>Critical</option><option>Inactive</option></select></div>
+    </div>
+    <div class="form-group"><div class="field-label">Address</div><textarea id="p-address" placeholder="Full address…"></textarea></div>
+    <div class="form-group"><div class="field-label">Assigned Staff</div><select id="p-staff-sel"></select></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('patient-modal')">Cancel</button>
+      <button class="btn-save" id="p-save-btn" onclick="savePatient()">Save Patient</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="staff-modal">
+  <div class="modal">
+    <div class="modal-title" id="staff-modal-title">Add New Staff</div>
+    <div class="form-row">
+      <div class="form-group"><div class="field-label">First Name</div><input type="text" id="s-fname" placeholder="Jane"></div>
+      <div class="form-group"><div class="field-label">Last Name</div><input type="text" id="s-lname" placeholder="Smith"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><div class="field-label">Role</div><select id="s-role"><option>Nurse</option><option>Caregiver</option><option>Doctor</option><option>Physiotherapist</option><option>Admin</option></select></div>
+      <div class="form-group"><div class="field-label">Status</div><select id="s-status"><option>Active</option><option>Inactive</option></select></div>
+    </div>
+    <div class="form-group"><div class="field-label">Phone</div><input type="text" id="s-phone" placeholder="+91 9999 999999"></div>
+    <div class="form-group"><div class="field-label">Email</div><input type="text" id="s-email" placeholder="jane@carenest.com"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('staff-modal')">Cancel</button>
+      <button class="btn-save" id="s-save-btn" onclick="saveStaff()">Save Staff</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="equip-modal">
+  <div class="modal">
+    <div class="modal-title" id="equip-modal-title">Add Equipment</div>
+    <div class="form-group"><div class="field-label">Equipment Name</div><input type="text" id="e-name" placeholder="e.g. Oxygen Concentrator"></div>
+    <div class="form-row">
+      <div class="form-group"><div class="field-label">Category</div><select id="e-cat"><option>Respiratory</option><option>Monitoring</option><option>Mobility</option><option>Wound Care</option><option>Infusion</option><option>Other</option></select></div>
+      <div class="form-group"><div class="field-label">Total Quantity</div><input type="text" id="e-qty" placeholder="5"></div>
+    </div>
+    <div class="form-group"><div class="field-label">Status</div><select id="e-status"><option>Available</option><option>Maintenance</option><option>Retired</option></select></div>
+    <div class="form-group"><div class="field-label">Notes</div><textarea id="e-notes" placeholder="Any relevant notes…"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('equip-modal')">Cancel</button>
+      <button class="btn-save" id="e-save-btn" onclick="saveEquipment()">Save Equipment</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="visit-modal">
+  <div class="modal">
+    <div class="modal-title">Schedule Visit</div>
+    <div class="form-group"><div class="field-label">Patient</div><select id="v-patient"></select></div>
+    <div class="form-group"><div class="field-label">Staff</div><select id="v-staff"></select></div>
+    <div class="form-row">
+      <div class="form-group"><div class="field-label">Date</div><input type="text" id="v-date" placeholder="DD/MM/YYYY"></div>
+      <div class="form-group"><div class="field-label">Time</div><input type="text" id="v-time" placeholder="10:00 AM"></div>
+    </div>
+    <div class="form-group"><div class="field-label">Purpose</div><input type="text" id="v-purpose" placeholder="e.g. Wound dressing, BP check"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('visit-modal')">Cancel</button>
+      <button class="btn-save" onclick="saveVisit()">Schedule</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── CONFIG & SUPABASE INIT ──────────────────────
+let supabase = null;
+const CFG_URL_KEY = 'carenest_sb_url';
+const CFG_KEY_KEY = 'carenest_sb_key';
+
+function saveConfig() {
+  const url = document.getElementById('cfg-url').value.trim();
+  const key = document.getElementById('cfg-key').value.trim();
+  if (!url || !key) { document.getElementById('cfg-err').style.display='block'; return; }
+  localStorage.setItem(CFG_URL_KEY, url);
+  localStorage.setItem(CFG_KEY_KEY, key);
+  initSupabase(url, key);
+}
+
+function initSupabase(url, key) {
+  try {
+    supabase = window.supabase.createClient(url, key);
+    document.getElementById('config-screen').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'flex';
+    checkSession();
+  } catch(e) {
+    document.getElementById('cfg-err').textContent = 'Invalid credentials. Please check your URL and key.';
+    document.getElementById('cfg-err').style.display='block';
+  }
+}
+
+async function checkSession() {
+  const { data } = await supabase.auth.getSession();
+  if (data.session) {
+    document.getElementById('admin-email').textContent = data.session.user.email;
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    loadAll();
+  }
+}
+
+// Auto-init if config saved
+window.addEventListener('DOMContentLoaded', () => {
+  const url = localStorage.getItem(CFG_URL_KEY);
+  const key = localStorage.getItem(CFG_KEY_KEY);
+  if (url && key) {
+    document.getElementById('cfg-url').value = url;
+    document.getElementById('cfg-key').value = key;
+    initSupabase(url, key);
+  }
+});
+
+// ── AUTH ─────────────────────────────────────────
+async function doLogin() {
+  const email = document.getElementById('un').value.trim();
+  const pass = document.getElementById('pw').value.trim();
+  const btn = document.getElementById('login-btn');
+  const err = document.getElementById('login-err');
+  if (!email || !pass) { err.textContent='Enter email and password.'; err.style.display='block'; return; }
+  btn.disabled = true; btn.textContent = 'Signing in…';
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
+  btn.disabled = false; btn.textContent = 'Sign In';
+  if (error) { err.textContent = error.message; err.style.display='block'; return; }
+  document.getElementById('admin-email').textContent = data.user.email;
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  loadAll();
+}
+document.addEventListener('keydown', e => { if(e.key==='Enter' && document.getElementById('login-screen').style.display!=='none') doLogin(); });
+
+async function doLogout() {
+  await supabase.auth.signOut();
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+// ── CACHE ────────────────────────────────────────
+let cache = { patients:[], staff:[], equipment:[], allocations:[], staffAllocations:[], visits:[], activity:[] };
+let editingId = { patient:null, staff:null, equip:null };
+
+async function loadAll() {
+  await Promise.all([loadPatients(), loadStaff(), loadEquipment(), loadAllocations(), loadStaffAllocations(), loadVisits(), loadActivity()]);
+  renderDashboard();
+}
+
+// ── HELPERS ──────────────────────────────────────
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function toast(msg, err=false) {
+  const t = document.getElementById('toast');
+  t.textContent = (err?'✗ ':'✓ ') + msg;
+  t.className = 'toast show' + (err?' err':'');
+  setTimeout(()=>t.className='toast',2800);
+}
+function setLoading(section, loading) {
+  document.getElementById(section+'-loading').style.display = loading ? 'block' : 'none';
+  document.getElementById(section+'-tbl').style.display = loading ? 'none' : 'table';
+}
+function today() { return new Date().toISOString().split('T')[0]; }
+function nextCode(arr, prefix) {
+  const nums = arr.map(x=>{const c=x.staff_code||x.patient_code||x.equip_code||''; return parseInt(c.replace(prefix,''))||0;});
+  return prefix + String(Math.max(0,...nums)+1).padStart(3,'0');
+}
+function timeAgo(ts) {
+  const diff = Date.now() - new Date(ts).getTime();
+  const mins = Math.floor(diff/60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return mins + ' min ago';
+  const hrs = Math.floor(mins/60);
+  if (hrs < 24) return hrs + ' hr ago';
+  return Math.floor(hrs/24) + ' day ago';
+}
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  el.classList.add('active');
+  if (id==='patients') renderPatients();
+  if (id==='staff') renderStaff();
+  if (id==='equipment') renderEquipment();
+  if (id==='allocations') { renderAllocations(); renderStaffAllocations(); populateAllocSelects(); }
+  if (id==='visits') { renderVisits(); populateVisitSelects(); }
+  if (id==='reports') renderReports();
+}
+function switchTab(btn, tabId) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('alloc-equip-tab').style.display='none';
+  document.getElementById('alloc-staff-tab').style.display='none';
+  document.getElementById(tabId).style.display='block';
+}
+
+// ── ACTIVITY LOG ──────────────────────────────────
+async function loadActivity() {
+  const { data } = await supabase.from('activity_log').select('*').order('created_at',{ascending:false}).limit(8);
+  cache.activity = data || [];
+}
+async function logActivity(message, color='#00c896') {
+  await supabase.from('activity_log').insert({ message, color });
+  cache.activity.unshift({ message, color, created_at: new Date().toISOString() });
+  renderActivityFeed();
+}
+function renderActivityFeed() {
+  const af = document.getElementById('activity-feed');
+  af.innerHTML = cache.activity.length ? cache.activity.map(a=>`
+    <div class="activity-item">
+      <div class="activity-dot" style="background:${a.color}"></div>
+      <div><div class="activity-text">${a.message}</div><div class="activity-time">${timeAgo(a.created_at)}</div></div>
+    </div>`).join('')
+    : '<div class="loading">No activity yet</div>';
+}
+
+// ── DASHBOARD ────────────────────────────────────
+function renderDashboard() {
+  document.getElementById('stat-patients').textContent = cache.patients.length;
+  document.getElementById('stat-staff').textContent = cache.staff.filter(s=>s.status==='Active').length;
+  document.getElementById('stat-equip').textContent = cache.equipment.reduce((a,e)=>a+(e.qty||0),0);
+  document.getElementById('stat-alloc').textContent = cache.allocations.length;
+  renderActivityFeed();
+  const crits = cache.patients.filter(p=>p.status==='Critical');
+  document.getElementById('critical-table').innerHTML = crits.length
+    ? crits.map(p=>`<tr><td>${p.fname} ${p.lname}</td><td>${p.condition||'—'}</td><td><span class="badge critical">Critical</span></td></tr>`).join('')
+    : '<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:24px">No critical patients</td></tr>';
+}
+
+// ── PATIENTS ──────────────────────────────────────
+async function loadPatients() {
+  const { data } = await supabase.from('patients').select('*, staff(fname,lname,role)').order('created_at',{ascending:false});
+  cache.patients = data || [];
+}
+function renderPatients() {
+  setLoading('patients', false);
+  const q = (document.getElementById('patient-search')?.value||'').toLowerCase();
+  const list = cache.patients.filter(p=>(p.fname+' '+p.lname+(p.condition||'')).toLowerCase().includes(q));
+  document.getElementById('patients-table').innerHTML = list.map(p=>{
+    const sname = p.staff ? p.staff.fname+' '+p.staff.lname : '—';
+    const badge = p.status==='Active'?'active':p.status==='Critical'?'critical':'inactive';
+    return `<tr>
+      <td style="font-family:'JetBrains Mono';font-size:12px;color:var(--muted)">${p.patient_code||'—'}</td>
+      <td><b>${p.fname} ${p.lname}</b></td><td>${p.age||'—'}</td><td>${p.condition||'—'}</td>
+      <td>${sname}</td><td><span class="badge ${badge}">${p.status}</span></td>
+      <td><button class="action-btn edit" onclick="editPatient('${p.id}')">Edit</button>
+          <button class="action-btn del" onclick="deletePatient('${p.id}')">Delete</button></td></tr>`;
+  }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px">No patients found</td></tr>';
+}
+function openPatientModal() {
+  editingId.patient=null;
+  document.getElementById('patient-modal-title').textContent='Add New Patient';
+  ['p-fname','p-lname','p-age','p-phone','p-condition','p-address'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('p-status').value='Active';
+  populateStaffSelect('p-staff-sel');
+  openModal('patient-modal');
+}
+function editPatient(id) {
+  const p = cache.patients.find(x=>x.id===id);
+  editingId.patient=id;
+  document.getElementById('patient-modal-title').textContent='Edit Patient';
+  document.getElementById('p-fname').value=p.fname;
+  document.getElementById('p-lname').value=p.lname;
+  document.getElementById('p-age').value=p.age||'';
+  document.getElementById('p-gender').value=p.gender||'Male';
+  document.getElementById('p-condition').value=p.condition||'';
+  document.getElementById('p-phone').value=p.phone||'';
+  document.getElementById('p-status').value=p.status;
+  document.getElementById('p-address').value=p.address||'';
+  populateStaffSelect('p-staff-sel', p.staff_id);
+  openModal('patient-modal');
+}
+async function savePatient() {
+  const fname=document.getElementById('p-fname').value.trim();
+  const lname=document.getElementById('p-lname').value.trim();
+  if (!fname||!lname) { toast('Name is required',true); return; }
+  const btn=document.getElementById('p-save-btn'); btn.disabled=true; btn.textContent='Saving…';
+  const payload={ fname,lname,age:parseInt(document.getElementById('p-age').value)||null,gender:document.getElementById('p-gender').value,
+    condition:document.getElementById('p-condition').value,phone:document.getElementById('p-phone').value,
+    status:document.getElementById('p-status').value,address:document.getElementById('p-address').value,
+    staff_id:document.getElementById('p-staff-sel').value||null };
+  let err;
+  if (editingId.patient) {
+    ({error:err}=await supabase.from('patients').update(payload).eq('id',editingId.patient));
+  } else {
+    payload.patient_code = nextCode(cache.patients,'P');
+    ({error:err}=await supabase.from('patients').insert(payload));
+    if (!err) logActivity(`New patient ${fname} ${lname} registered`,'#00c896');
+  }
+  btn.disabled=false; btn.textContent='Save Patient';
+  if (err) { toast(err.message,true); return; }
+  closeModal('patient-modal');
+  await loadPatients(); renderPatients(); renderDashboard(); toast('Patient saved');
+}
+async function deletePatient(id) {
+  if (!confirm('Delete this patient? Allocations will also be removed.')) return;
+  await supabase.from('patients').delete().eq('id',id);
+  await loadPatients(); await loadAllocations(); await loadStaffAllocations();
+  renderPatients(); renderDashboard(); toast('Patient deleted');
+}
+
+// ── STAFF ────────────────────────────────────────
+async function loadStaff() {
+  const { data } = await supabase.from('staff').select('*').order('created_at',{ascending:false});
+  cache.staff = data || [];
+}
+function renderStaff() {
+  setLoading('staff',false);
+  document.getElementById('staff-table').innerHTML = cache.staff.map(s=>{
+    const pts = cache.patients.filter(p=>p.staff_id===s.id).length;
+    const badge=s.status==='Active'?'active':'inactive';
+    return `<tr>
+      <td style="font-family:'JetBrains Mono';font-size:12px;color:var(--muted)">${s.staff_code||'—'}</td>
+      <td><b>${s.fname} ${s.lname}</b></td><td>${s.role}</td><td>${s.phone||'—'}</td><td>${pts}</td>
+      <td><span class="badge ${badge}">${s.status}</span></td>
+      <td><button class="action-btn edit" onclick="editStaff('${s.id}')">Edit</button>
+          <button class="action-btn del" onclick="deleteStaff('${s.id}')">Delete</button></td></tr>`;
+  }).join('');
+}
+function openStaffModal() {
+  editingId.staff=null;
+  document.getElementById('staff-modal-title').textContent='Add New Staff';
+  ['s-fname','s-lname','s-phone','s-email'].forEach(id=>document.getElementById(id).value='');
+  openModal('staff-modal');
+}
+function editStaff(id) {
+  const s=cache.staff.find(x=>x.id===id); editingId.staff=id;
+  document.getElementById('staff-modal-title').textContent='Edit Staff';
+  document.getElementById('s-fname').value=s.fname; document.getElementById('s-lname').value=s.lname;
+  document.getElementById('s-role').value=s.role; document.getElementById('s-phone').value=s.phone||'';
+  document.getElementById('s-email').value=s.email||''; document.getElementById('s-status').value=s.status;
+  openModal('staff-modal');
+}
+async function saveStaff() {
+  const fname=document.getElementById('s-fname').value.trim();
+  const lname=document.getElementById('s-lname').value.trim();
+  if (!fname||!lname) { toast('Name required',true); return; }
+  const btn=document.getElementById('s-save-btn'); btn.disabled=true; btn.textContent='Saving…';
+  const payload={ fname,lname,role:document.getElementById('s-role').value,phone:document.getElementById('s-phone').value,
+    email:document.getElementById('s-email').value,status:document.getElementById('s-status').value };
+  let err;
+  if (editingId.staff) {
+    ({error:err}=await supabase.from('staff').update(payload).eq('id',editingId.staff));
+  } else {
+    payload.staff_code=nextCode(cache.staff,'S');
+    ({error:err}=await supabase.from('staff').insert(payload));
+    if(!err) logActivity(`Staff ${fname} ${lname} added`,'#ff6b35');
+  }
+  btn.disabled=false; btn.textContent='Save Staff';
+  if (err) { toast(err.message,true); return; }
+  closeModal('staff-modal');
+  await loadStaff(); renderStaff(); renderDashboard(); toast('Staff saved');
+}
+async function deleteStaff(id) {
+  if (!confirm('Remove this staff member?')) return;
+  await supabase.from('staff').delete().eq('id',id);
+  await loadStaff(); await loadPatients(); renderStaff(); renderPatients(); toast('Staff removed');
+}
+
+// ── EQUIPMENT ────────────────────────────────────
+async function loadEquipment() {
+  const { data } = await supabase.from('equipment').select('*').order('created_at',{ascending:false});
+  cache.equipment = data || [];
+}
+function renderEquipment() {
+  setLoading('equip',false);
+  document.getElementById('equip-table').innerHTML = cache.equipment.map(e=>{
+    const avail=(e.qty||0)-(e.assigned||0);
+    const st=e.status==='Available'?'available':e.status==='Maintenance'?'maintenance':'inactive';
+    return `<tr>
+      <td style="font-family:'JetBrains Mono';font-size:12px;color:var(--muted)">${e.equip_code||'—'}</td>
+      <td><b>${e.name}</b></td><td>${e.category||'—'}</td><td>${e.qty}</td>
+      <td><b style="color:var(--accent)">${avail}</b></td>
+      <td><span class="badge ${st}">${e.status}</span></td>
+      <td><button class="action-btn edit" onclick="editEquip('${e.id}')">Edit</button>
+          <button class="action-btn del" onclick="deleteEquip('${e.id}')">Delete</button></td></tr>`;
+  }).join('');
+}
+function openEquipModal() {
+  editingId.equip=null;
+  document.getElementById('equip-modal-title').textContent='Add Equipment';
+  ['e-name','e-qty','e-notes'].forEach(id=>document.getElementById(id).value='');
+  openModal('equip-modal');
+}
+function editEquip(id) {
+  const e=cache.equipment.find(x=>x.id===id); editingId.equip=id;
+  document.getElementById('equip-modal-title').textContent='Edit Equipment';
+  document.getElementById('e-name').value=e.name; document.getElementById('e-cat').value=e.category||'Respiratory';
+  document.getElementById('e-qty').value=e.qty; document.getElementById('e-status').value=e.status;
+  document.getElementById('e-notes').value=e.notes||'';
+  openModal('equip-modal');
+}
+async function saveEquipment() {
+  const name=document.getElementById('e-name').value.trim();
+  if (!name) { toast('Equipment name required',true); return; }
+  const btn=document.getElementById('e-save-btn'); btn.disabled=true; btn.textContent='Saving…';
+  const payload={ name,category:document.getElementById('e-cat').value,qty:parseInt(document.getElementById('e-qty').value)||1,
+    status:document.getElementById('e-status').value,notes:document.getElementById('e-notes').value };
+  let err;
+  if (editingId.equip) {
+    ({error:err}=await supabase.from('equipment').update(payload).eq('id',editingId.equip));
+  } else {
+    payload.equip_code=nextCode(cache.equipment,'E'); payload.assigned=0;
+    ({error:err}=await supabase.from('equipment').insert(payload));
+    if(!err) logActivity(`Equipment "${name}" added to inventory`,'#0099ff');
+  }
+  btn.disabled=false; btn.textContent='Save Equipment';
+  if (err) { toast(err.message,true); return; }
+  closeModal('equip-modal');
+  await loadEquipment(); renderEquipment(); toast('Equipment saved');
+}
+async function deleteEquip(id) {
+  if (!confirm('Remove this equipment?')) return;
+  await supabase.from('equipment').delete().eq('id',id);
+  await loadEquipment(); await loadAllocations(); renderEquipment(); renderAllocations(); toast('Equipment removed');
+}
+
+// ── ALLOCATIONS ──────────────────────────────────
+async function loadAllocations() {
+  const { data } = await supabase.from('allocations').select('*, patients(fname,lname), equipment(name)').order('created_at',{ascending:false});
+  cache.allocations = data || [];
+}
+async function loadStaffAllocations() {
+  const { data } = await supabase.from('staff_allocations').select('*, patients(fname,lname), staff(fname,lname,role)').order('created_at',{ascending:false});
+  cache.staffAllocations = data || [];
+}
+function populateAllocSelects() {
+  document.getElementById('alloc-patient-sel').innerHTML = cache.patients.map(p=>`<option value="${p.id}">${p.fname} ${p.lname}</option>`).join('');
+  document.getElementById('alloc-equip-sel').innerHTML = cache.equipment.map(e=>{
+    const avail=(e.qty||0)-(e.assigned||0);
+    return `<option value="${e.id}" ${avail<=0?'disabled':''}>${e.name} (${avail} avail)</option>`;
+  }).join('');
+  document.getElementById('salloc-patient-sel').innerHTML = cache.patients.map(p=>`<option value="${p.id}">${p.fname} ${p.lname}</option>`).join('');
+  document.getElementById('salloc-staff-sel').innerHTML = cache.staff.filter(s=>s.status==='Active').map(s=>`<option value="${s.id}">${s.fname} ${s.lname} (${s.role})</option>`).join('');
+}
+async function doAllocate() {
+  const pId=document.getElementById('alloc-patient-sel').value;
+  const eId=document.getElementById('alloc-equip-sel').value;
+  const notes=document.getElementById('alloc-notes').value;
+  if (!pId||!eId) return;
+  const e=cache.equipment.find(x=>x.id===eId);
+  if ((e.qty||0)-(e.assigned||0)<=0) { toast('No units available',true); return; }
+  const {error}=await supabase.from('allocations').insert({patient_id:pId,equip_id:eId,notes,allocated_date:today()});
+  if (error) { toast(error.message,true); return; }
+  await supabase.from('equipment').update({assigned:(e.assigned||0)+1}).eq('id',eId);
+  const p=cache.patients.find(x=>x.id===pId);
+  logActivity(`${e.name} allocated to ${p.fname} ${p.lname}`,'#0099ff');
+  document.getElementById('alloc-notes').value='';
+  await loadAllocations(); await loadEquipment(); renderAllocations(); populateAllocSelects(); renderDashboard(); toast('Equipment allocated');
+}
+async function doStaffAllocate() {
+  const pId=document.getElementById('salloc-patient-sel').value;
+  const sId=document.getElementById('salloc-staff-sel').value;
+  const shift=document.getElementById('salloc-shift').value;
+  if (!pId||!sId) return;
+  const {error}=await supabase.from('staff_allocations').insert({patient_id:pId,staff_id:sId,shift,assigned_date:today()});
+  if (error) { toast(error.message,true); return; }
+  const p=cache.patients.find(x=>x.id===pId); const s=cache.staff.find(x=>x.id===sId);
+  logActivity(`${s.fname} ${s.lname} assigned to ${p.fname} ${p.lname}`,'#ff6b35');
+  await loadStaffAllocations(); renderStaffAllocations(); toast('Staff assigned');
+}
+function renderAllocations() {
+  document.getElementById('alloc-table').innerHTML = cache.allocations.map(a=>`<tr>
+    <td><b>${a.patients?.fname} ${a.patients?.lname}</b></td>
+    <td>${a.equipment?.name}</td>
+    <td style="font-family:'JetBrains Mono';font-size:12px">${a.allocated_date||'—'}</td>
+    <td style="color:var(--muted)">${a.notes||'—'}</td>
+    <td><button class="action-btn del" onclick="deallocate('${a.id}','${a.equip_id}')">Release</button></td>
+  </tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">No allocations yet</td></tr>';
+}
+async function deallocate(id, eId) {
+  await supabase.from('allocations').delete().eq('id',id);
+  const e=cache.equipment.find(x=>x.id===eId);
+  if (e) await supabase.from('equipment').update({assigned:Math.max(0,(e.assigned||0)-1)}).eq('id',eId);
+  await loadAllocations(); await loadEquipment(); renderAllocations(); populateAllocSelects(); toast('Equipment released');
+}
+function renderStaffAllocations() {
+  document.getElementById('salloc-table').innerHTML = cache.staffAllocations.map(a=>`<tr>
+    <td><b>${a.patients?.fname} ${a.patients?.lname}</b></td>
+    <td>${a.staff?.fname} ${a.staff?.lname}</td>
+    <td>${a.staff?.role}</td>
+    <td><span class="badge assigned">${a.shift}</span></td>
+    <td style="font-family:'JetBrains Mono';font-size:12px">${a.assigned_date||'—'}</td>
+    <td><button class="action-btn del" onclick="removeStaffAlloc('${a.id}')">Remove</button></td>
+  </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px">No staff assignments yet</td></tr>';
+}
+async function removeStaffAlloc(id) {
+  await supabase.from('staff_allocations').delete().eq('id',id);
+  await loadStaffAllocations(); renderStaffAllocations(); toast('Assignment removed');
+}
+
+// ── VISITS ───────────────────────────────────────
+async function loadVisits() {
+  const { data } = await supabase.from('visits').select('*, patients(fname,lname), staff(fname,lname)').order('created_at',{ascending:false});
+  cache.visits = data || [];
+}
+function populateVisitSelects() {
+  document.getElementById('v-patient').innerHTML = cache.patients.map(p=>`<option value="${p.id}">${p.fname} ${p.lname}</option>`).join('');
+  document.getElementById('v-staff').innerHTML = cache.staff.filter(s=>s.status==='Active').map(s=>`<option value="${s.id}">${s.fname} ${s.lname}</option>`).join('');
+}
+async function saveVisit() {
+  const pId=document.getElementById('v-patient').value;
+  const sId=document.getElementById('v-staff').value;
+  const date=document.getElementById('v-date').value.trim();
+  const time=document.getElementById('v-time').value.trim();
+  const purpose=document.getElementById('v-purpose').value.trim();
+  if (!date||!purpose) { toast('Date and purpose required',true); return; }
+  const {error}=await supabase.from('visits').insert({patient_id:pId,staff_id:sId,visit_date:date,visit_time:time,purpose,status:'Scheduled'});
+  if (error) { toast(error.message,true); return; }
+  const p=cache.patients.find(x=>x.id===pId);
+  logActivity(`Visit scheduled: ${p.fname} ${p.lname} — ${purpose}`,'#ffd166');
+  closeModal('visit-modal');
+  await loadVisits(); renderVisits(); renderDashboard(); toast('Visit scheduled');
+}
+function renderVisits() {
+  document.getElementById('visits-table').innerHTML = cache.visits.map(v=>{
+    const badge=v.status==='Completed'?'active':v.status==='Cancelled'?'inactive':'assigned';
+    return `<tr>
+      <td><b>${v.patients?.fname} ${v.patients?.lname}</b></td>
+      <td>${v.staff?.fname} ${v.staff?.lname}</td>
+      <td style="font-family:'JetBrains Mono';font-size:12px">${v.visit_date||'—'}</td>
+      <td>${v.visit_time||'—'}</td><td>${v.purpose}</td>
+      <td><span class="badge ${badge}">${v.status}</span></td>
+      <td>${v.status==='Scheduled'?`<button class="action-btn edit" onclick="markVisit('${v.id}','Completed')">Done</button>`:''}
+          <button class="action-btn del" onclick="deleteVisit('${v.id}')">Cancel</button></td></tr>`;
+  }).join('');
+}
+async function markVisit(id, status) {
+  await supabase.from('visits').update({status}).eq('id',id);
+  await loadVisits(); renderVisits(); toast('Visit marked as '+status);
+}
+async function deleteVisit(id) {
+  await supabase.from('visits').delete().eq('id',id);
+  await loadVisits(); renderVisits(); toast('Visit cancelled');
+}
+
+// ── REPORTS ──────────────────────────────────────
+function renderReports() {
+  document.getElementById('rep-active').textContent=cache.patients.filter(p=>p.status==='Active').length;
+  document.getElementById('rep-critical').textContent=cache.patients.filter(p=>p.status==='Critical').length;
+  document.getElementById('rep-equip-assigned').textContent=cache.allocations.length;
+  document.getElementById('rep-visits').textContent=cache.visits.length;
+  document.getElementById('equip-report-table').innerHTML=cache.equipment.map(e=>{
+    const assigned=e.assigned||0; const pct=e.qty>0?Math.round(assigned/e.qty*100):0;
+    return `<tr><td>${e.name}</td><td>${e.qty}</td><td>${assigned}</td><td>${e.qty-assigned} <span style="color:var(--muted);font-size:11px">(${pct}%)</span></td></tr>`;
+  }).join('');
+  document.getElementById('staff-report-table').innerHTML=cache.staff.map(s=>{
+    const count=cache.patients.filter(p=>p.staff_id===s.id).length;
+    const color=count>=4?'var(--warn)':count>=2?'var(--gold)':'var(--accent)';
+    return `<tr><td>${s.fname} ${s.lname}</td><td>${s.role}</td><td>${count}</td>
+      <td><span style="color:${color};font-weight:600">${count<=1?'Light':count<=3?'Moderate':'Heavy'}</span></td></tr>`;
+  }).join('');
+}
+
+// ── STAFF SELECT HELPER ───────────────────────────
+function populateStaffSelect(selId, selectedId='') {
+  document.getElementById(selId).innerHTML=
+    '<option value="">— Unassigned —</option>'+
+    cache.staff.filter(s=>s.status==='Active').map(s=>
+      `<option value="${s.id}"${selectedId===s.id?' selected':''}>${s.fname} ${s.lname} (${s.role})</option>`
+    ).join('');
+}
+</script>
+</body>
+</html>
